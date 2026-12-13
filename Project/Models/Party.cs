@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
+
 namespace Models
 {
     public class Party
@@ -11,17 +12,20 @@ namespace Models
         public int PartyID { get; set; }
         public int AdminID { get; set; }
         public string PartyName { get; set; }
-        public bool Available { get; set; }
+        public int CurrentMembers { get; set; }
+        public int MaxMembers { get; set; }
 
         public Party() { }
 
-        public Party(int partyID, int adminID, string partyName, bool available)
+        public Party(int partyID, int adminID, string partyName,
+                     int currentMembers, int maxMembers)
         {
-            this.PartyID = partyID;
+            PartyID = partyID;
             AdminID = adminID;
             PartyName = partyName;
-            Available = available;
+            CurrentMembers = currentMembers;
+            MaxMembers = maxMembers;
         }
-
     }
 }
+

@@ -1,0 +1,274 @@
+﻿@page "/CreateParty"
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using Microsoft.AspNetCore.Components.Routing
+@using System.Net.Http.Json
+@using Models
+@inject NavigationManager navigationManager
+@inject ProtectedSessionStorage MySession
+
+<div class="topnav">
+    <a class="ddani-logo" href="/">
+        <span class="logo-icon">✦</span>
+        <span class="logo-text">Ddani</span>
+    </a>
+
+    <div class="nav-links">
+        <a href="/Characters">Characters</a>
+        <a href="/Adventures">Adventures</a>
+        <a href="/Stories">Stories</a>
+        <a href="/Update">Update</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(UserName))
+    {
+        <span class="username">Welcome, @UserName</span>
+    }
+</div>
+
+<h1>Create a Party</h1>
+
+<div class="party-form">
+    <h2>Party Details</h2>
+
+    <div class="form-group">
+        <label>Party Name</label>
+        <input type="text" @bind="PartyName" placeholder="Enter party name" />
+    </div>
+
+    <div class="form-group">
+        <label>Maximum Members</label>
+        <select @bind="MaxMembers">
+            <option value="2">2 Members</option>
+            <option value="3">3 Members</option>
+            <option value="4">4 Members</option>
+        </select>
+    </div>
+
+    <button @onclick="CreateNewParty" disabled="@isCreating">
+        @(isCreating ? "Creating..." : "Create Party")
+    </button>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p>@message</p>
+    }
+</div>
+
+<style>
+    .topnav {
+        display: flex;
+        align-items: center;
+        background: #252525;
+        padding: 10px 35px;
+        gap: 40px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .ddani-logo {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        text-decoration: none;
+        color: #d6ad60;
+        font-family: Georgia, serif;
+        font-size: 30px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        transition: 0.3s;
+    }
+
+        .ddani-logo:hover {
+            color: #f2d18c;
+            transform: scale(1.05);
+        }
+
+    .logo-icon {
+        font-size: 27px;
+        color: #b88b42;
+    }
+
+    .logo-text {
+        text-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+    }
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex: 1;
+    }
+
+        .nav-links a {
+            color: #e0e0e0;
+            text-decoration: none;
+            padding: 12px 16px;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+            .nav-links a:hover {
+                color: #d6ad60;
+                background-color: #383838;
+                border-radius: 5px;
+            }
+
+    .username {
+        color: #d6ad60;
+        font-size: 15px;
+    }
+
+    .party-form {
+        width: 400px;
+        margin: 40px auto;
+        padding: 30px;
+        background: #252525;
+        color: white;
+        border-radius: 10px;
+    }
+
+        .party-form h2 {
+            color: #d6ad60;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 20px;
+        gap: 8px;
+    }
+
+        .form-group label {
+            color: #d6ad60;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 10px;
+            border: 1px solid #555;
+            border-radius: 5px;
+            background: #383838;
+            color: white;
+        }
+
+    .party-form button {
+        width: 100%;
+        padding: 12px;
+        background: #d6ad60;
+        color: #252525;
+        border: none;
+        border-radius: 5px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+        .party-form button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+</style>
+
+@code {
+    HttpClient Http = new HttpClient();
+
+    private string UserName;
+    private int id;
+
+    private string PartyName = "";
+    private int MaxMembers = 4;
+
+    private string message = "";
+    private bool isCreating = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        var data = await MySession.GetAsync<string[]>("data");
+
+        if (data.Success && data.Value != null && int.Parse(data.Value[2]) == 2)
+        {
+            UserName = data.Value[1];
+            id = int.Parse(data.Value[0]);
+
+            StateHasChanged();
+        }
+        else
+        {
+            navigationManager.NavigateTo("/login");
+        }
+    }
+
+    private async Task CreateNewParty()
+    {
+        if (string.IsNullOrWhiteSpace(PartyName))
+        {
+            message = "Please enter a party name.";
+            return;
+        }
+
+        if (MaxMembers < 2 || MaxMembers > 4)
+        {
+            message = "Maximum members must be between 2 and 4.";
+            return;
+        }
+
+        isCreating = true;
+        message = "";
+
+        try
+        {
+            Party party = new Party
+            {
+                AdminID = id,
+                PartyName = PartyName,
+                CurrentMembers = 1,
+                MaxMembers = MaxMembers
+            };
+
+            var response = await Http.PostAsJsonAsync(
+                "https://localhost:7105/api/PartyDB/InsertParty",
+                party
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                int partyID = await response.Content.ReadFromJsonAsync<int>();
+
+                PartyUser partyUser = new PartyUser
+                {
+                    PartyID = partyID,
+                    UserID = id
+                };
+
+                var userResponse = await Http.PostAsJsonAsync(
+                    "https://localhost:7105/api/PartyUserUserDB/InsertPartyUser",
+                    partyUser
+                );
+
+                if (userResponse.IsSuccessStatusCode)
+                {
+                    message = "Party created successfully!";
+                    PartyName = "";
+                    MaxMembers = 4;
+                }
+                else
+                {
+                    message = "Party created, but adding you as a member failed.";
+                }
+            }
+            else
+            {
+                message = "Failed to create party.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+            message = "An error occurred while creating the party.";
+        }
+
+        isCreating = false;
+    }
+}

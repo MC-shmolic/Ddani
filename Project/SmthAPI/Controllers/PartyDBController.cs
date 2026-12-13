@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Models;
 using DBL;
@@ -40,12 +41,8 @@ namespace SmthAPI.Controllers
         [ActionName("DeleteParty")]
         public async Task<int> DeleteCharacter([FromBody] int id)
         {
-            //PartyDB PartyDB = new PartyDB();
-            //int num = await PartyDB.DeleteAsync(id);
-            //return num;
-
             PartyDB PartyDB = new PartyDB();
-            int num = await PartyDB.UpdateAsyncDead(id);
+            int num = await PartyDB.DeleteAsync(id);
             return num;
         }
 
@@ -60,8 +57,15 @@ namespace SmthAPI.Controllers
             {
                 if (id == ch.PartyID)
                 {
-                    Party Party = new Party(ch.PartyID, ch.AdminID, ch.PartyName, ch.Available);
-                    return Party;
+                    Party party = new Party(
+                        ch.PartyID,
+                        ch.AdminID,
+                        ch.PartyName,
+                        ch.CurrentMembers,
+                        ch.MaxMembers
+                    );
+
+                    return party;
                 }
             }
 

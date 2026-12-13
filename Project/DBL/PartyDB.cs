@@ -1,8 +1,7 @@
-﻿using Models;
+﻿
+using Models;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace DBL
@@ -21,51 +20,47 @@ namespace DBL
 
         public async Task<List<Party>> GetAllAsync()
         {
-            return ((List<Party>)await SelectAllWhereAsync("Available", 1));
+            return (List<Party>)await SelectAllWhereAsync(
+                "CurrentMembers < MaxMembers", 1);
         }
 
         protected override Party CreateModel(object[] row)
         {
             Party p = new Party();
+
             p.PartyID = int.Parse(row[0].ToString());
             p.AdminID = int.Parse(row[1].ToString());
             p.PartyName = row[2].ToString();
-            p.Available = Convert.ToBoolean(Convert.ToInt32(row[3]));
+            p.CurrentMembers = int.Parse(row[3].ToString());
+            p.MaxMembers = int.Parse(row[4].ToString());
 
             return p;
         }
 
-        public async Task<int> InsertAsync(Party Party)
+        public async Task<int> InsertAsync(Party party)
         {
-            Dictionary<string, object> fields = new Dictionary<string, object>();
-            fields.Add("PartyID", Party.PartyID);
-            fields.Add("AdminID", Party.AdminID);
-            fields.Add("PartyName", Party.PartyName);
-            fields.Add("Available", Party.Available);
+            Dictionary<string, object> fields =
+                new Dictionary<string, object>();
 
+            fields.Add("AdminID", party.AdminID);
+            fields.Add("PartyName", party.PartyName);
+            fields.Add("CurrentMembers", party.CurrentMembers);
+            fields.Add("MaxMembers", party.MaxMembers);
 
             return await InsertAsync(fields);
         }
 
-        public async Task<int> UpdateAsync(Party Party)
+        public async Task<int> UpdateAsync(Party party)
         {
-            Dictionary<string, object> fields = new Dictionary<string, object>();
-            fields.Add("AdminID", Party.AdminID);
-            fields.Add("PartyName", Party.PartyName);
-            fields.Add("Available", Party.Available);
+            Dictionary<string, object> fields =
+                new Dictionary<string, object>();
 
+            fields.Add("AdminID", party.AdminID);
+            fields.Add("PartyName", party.PartyName);
+            fields.Add("CurrentMembers", party.CurrentMembers);
+            fields.Add("MaxMembers", party.MaxMembers);
 
-            return await base.UpdateAsync(fields, Party.PartyID);
-        }
-
-
-        public async Task<int> UpdateAsyncDead(int id)
-        {
-            Dictionary<string, object> fields = new Dictionary<string, object>();
-            fields.Add("Available", 1);
-
-
-            return await base.UpdateAsync(fields, id);
+            return await base.UpdateAsync(fields, party.PartyID);
         }
     }
 }
