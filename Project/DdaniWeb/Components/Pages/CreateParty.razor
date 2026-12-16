@@ -187,7 +187,7 @@
 
         var data = await MySession.GetAsync<string[]>("data");
 
-        if (data.Success && data.Value != null && int.Parse(data.Value[2]) == 2)
+        if (data.Success && data.Value != null)
         {
             UserName = data.Value[1];
             id = int.Parse(data.Value[0]);
@@ -202,6 +202,13 @@
 
     private async Task CreateNewParty()
     {
+        var data = await MySession.GetAsync<string[]>("partyData");
+        if (data.Success && data.Value != null)
+        {
+            message = "You are already in a party. Leave it before joining another party.";
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(PartyName))
         {
             message = "Please enter a party name.";
@@ -252,6 +259,8 @@
                     message = "Party created successfully!";
                     PartyName = "";
                     MaxMembers = 4;
+                    await MySession.SetAsync("partyData", new string[] { partyID.ToString() });
+                    navigationManager.NavigateTo("/");
                 }
                 else
                 {

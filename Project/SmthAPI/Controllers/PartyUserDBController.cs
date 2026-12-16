@@ -45,6 +45,29 @@ namespace SmthAPI.Controllers
             return num;
         }
 
+        [HttpPost]
+        [ActionName("GetUsersParty")]
+        public async Task<List<Users>> GetUsers([FromBody] int id , int adminId)
+        {
+            PartyUserDB PartyUserDB = new PartyUserDB();
+            List<PartyUser> characters = await PartyUserDB.GetAllAsync();
+            List<Users> usersParty = new List<Users>();
+
+            foreach (PartyUser user in characters)
+            {
+                if (user.PartyID == id && user.UserID != adminId)
+                {
+                    UsersDBController ub = new UsersDBController();
+                    Users u = await ub.GetUser(user.UserID);
+                    usersParty.Add(u);
+                }
+            }
+
+            return usersParty;
+
+        }
+
+
 
     }
 }

@@ -39,15 +39,34 @@ namespace DBL
 
         public async Task<int> InsertAsync(Party party)
         {
-            Dictionary<string, object> fields =
-                new Dictionary<string, object>();
+            cmd.Parameters.Clear();
 
-            fields.Add("AdminID", party.AdminID);
-            fields.Add("PartyName", party.PartyName);
-            fields.Add("CurrentMembers", party.CurrentMembers);
-            fields.Add("MaxMembers", party.MaxMembers);
+            cmd.CommandText = @"
+        INSERT INTO Party (AdminID, PartyName, CurrentMembers, MaxMembers)
+        VALUES (@AdminID, @PartyName, @CurrentMembers, @MaxMembers);";
 
-            return await InsertAsync(fields);
+            cmd.Parameters.AddWithValue("@AdminID", party.AdminID);
+            cmd.Parameters.AddWithValue("@PartyName", party.PartyName);
+            cmd.Parameters.AddWithValue("@CurrentMembers", party.CurrentMembers);
+            cmd.Parameters.AddWithValue("@MaxMembers", party.MaxMembers);
+
+            await conn.OpenAsync();
+
+            try
+            {
+                await cmd.ExecuteNonQueryAsync();
+
+                cmd.Parameters.Clear();
+                cmd.CommandText = "SELECT LAST_INSERT_ID();";
+
+                int partyID = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+
+                return partyID;
+            }
+            finally
+            {
+                await conn.CloseAsync();
+            }
         }
 
         public async Task<int> UpdateAsync(Party party)

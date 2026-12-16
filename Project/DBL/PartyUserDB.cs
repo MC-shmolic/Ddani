@@ -11,7 +11,7 @@ namespace DBL
     {
         protected override string GetPrimaryKeyName()
         {
-            return "PartyID";
+            return "UserID";
         }
 
         protected override string GetTableName()
