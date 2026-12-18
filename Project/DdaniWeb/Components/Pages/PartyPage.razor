@@ -209,6 +209,13 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // var data2 = await MySession.GetAsync<string[]>("partyData");
+        // if (data2.Success && data2.Value[2] != "-1")
+        // {
+        //     navigationManager.NavigateTo("/partyDataPage");
+        // }
+
+
         if (!firstRender) return;
 
         var data = await MySession.GetAsync<string[]>("data");
@@ -245,7 +252,7 @@ else
 
     private async Task JoinParty(Party party)
     {
-        
+
         var data = await MySession.GetAsync<string[]>("partyData");
         if (data.Success && data.Value != null)
         {
@@ -292,7 +299,7 @@ else
                     party.CurrentMembers++;
 
                     parties.Remove(party);
-                    await MySession.SetAsync("partyData", new string[] { party.PartyID.ToString() });
+                    await MySession.SetAsync("partyData", new string[] { party.PartyID.ToString(), party.AdminID.ToString(), "-1" });
 
 
                     StateHasChanged();

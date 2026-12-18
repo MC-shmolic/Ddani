@@ -65,5 +65,26 @@ namespace SmthAPI.Controllers
             int num = await CharactersDB.DeleteAsync(id);
             return num;
         }
+
+        [HttpPost]
+        [ActionName("GetCharacterID")]
+        public async Task<Characters> GetCharacetrID([FromBody] int id)
+        {
+            CharactersDB CharactersDB = new CharactersDB();
+
+            List<Characters> characters = await CharactersDB.GetAllAsync();
+
+            Characters charcters = new Characters();
+
+            foreach (Characters c in characters)
+            {
+                if (c.CharacterID == id)
+                {
+                    charcters = c;
+                }
+            }
+
+            return charcters;
+        }
     }
 }

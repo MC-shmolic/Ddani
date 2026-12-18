@@ -47,24 +47,47 @@ namespace SmthAPI.Controllers
 
         [HttpPost]
         [ActionName("GetUsersParty")]
-        public async Task<List<Users>> GetUsers([FromBody] int id , int adminId)
+        public async Task<List<Users>> GetUsers([FromBody] int id )
         {
-            PartyUserDB PartyUserDB = new PartyUserDB();
-            List<PartyUser> characters = await PartyUserDB.GetAllAsync();
+            //PartyUserDB PartyUserDB = new PartyUserDB();
+            //List<PartyUser> characters = await PartyUserDB.GetAllAsync();
+            UsersDBController ub = new UsersDBController();
             List<Users> usersParty = new List<Users>();
 
-            foreach (PartyUser user in characters)
-            {
-                if (user.PartyID == id && user.UserID != adminId)
-                {
-                    UsersDBController ub = new UsersDBController();
-                    Users u = await ub.GetUser(user.UserID);
-                    usersParty.Add(u);
-                }
-            }
+            //foreach (PartyUser user in characters)
+            //{
+            //    if (user.PartyID == id )
+            //    {
+            //        UsersDBController ub = new UsersDBController();
+            //        Users u = await ub.GetUser(user.UserID);
+            //        usersParty.Add(u);
+            //    }
+            //}
 
+            //return usersParty;
+
+            PartyUserDB PartyUserDB = new PartyUserDB();
+            List<PartyUser> characters = await PartyUserDB.GetAllAsyncParty(id, "PartyID");
+            foreach (PartyUser character in characters)
+            {
+                usersParty.Add(await ub.GetUser(character.UserID));
+            }
             return usersParty;
 
+        }
+
+        [HttpPost]
+        [ActionName("GetUserParty")]
+        public async Task<int> IsUser([FromBody] int id)
+        {
+            PartyUserDB PartyUserDB = new PartyUserDB();
+            List<PartyUser> characters = await PartyUserDB.GetAllAsyncParty(id, "UserID");
+            if(characters.Count > 0)
+            {
+                return characters[0].PartyID;
+            }
+
+            return -1;
         }
 
 

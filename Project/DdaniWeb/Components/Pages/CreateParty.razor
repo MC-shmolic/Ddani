@@ -259,7 +259,7 @@
                     message = "Party created successfully!";
                     PartyName = "";
                     MaxMembers = 4;
-                    await MySession.SetAsync("partyData", new string[] { partyID.ToString() });
+                    await MySession.SetAsync("partyData", new string[] { partyID.ToString() , id.ToString() , "-1"});
                     navigationManager.NavigateTo("/");
                 }
                 else

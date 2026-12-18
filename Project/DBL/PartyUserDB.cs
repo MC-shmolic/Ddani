@@ -21,7 +21,12 @@ namespace DBL
 
         public async Task<List<PartyUser>> GetAllAsync()
         {
-            return ((List<PartyUser>)await SelectAllWhereAsync("UserActive", 1));
+            return ((List<PartyUser>)await SelectAllAsync());
+        }
+
+        public async Task<List<PartyUser>> GetAllAsyncParty(int id , string field)
+        {
+            return ((List<PartyUser>)await SelectAllWhereAsync(field , id));
         }
 
         protected override PartyUser CreateModel(object[] row)

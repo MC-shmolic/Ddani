@@ -1,0 +1,187 @@
+﻿@page "/SelectCharacter"
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using Microsoft.AspNetCore.Components.Routing
+@using System.Net.Http.Json
+@using Models
+@inject NavigationManager navigationManager
+@inject ProtectedSessionStorage MySession
+<h3>SelectCharacter</h3>
+
+@if (userCharacters == null)
+{
+    <p>Loading userCharacters...</p>
+}
+else if (userCharacters.Count == 0)
+{
+    <p>No userCharacters found.</p>
+}
+else
+{
+    <table class="users-table">
+        <thead>
+            <tr>
+                <th>Character Name</th>
+                <th>Level</th>
+                <th>Class</th>
+                <th>Money</th>
+                <th>Multiplier</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in userCharacters)
+            {
+                <tr>
+                    <td>@user.CharacterName</td>
+                    <td>@user.Lvl</td>
+                    <td>@user.Class</td>
+                    <td>@user.Money</td>
+                    <td>@user.Multiplier</td>
+                    <td>
+                        <button @onclick="() => ChooseCharacter(user)">
+                            Choose
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<style>
+    .users-table {
+        width: 90%;
+        margin: 25px auto;
+        border-collapse: collapse;
+        background: #252525;
+        color: white;
+    }
+
+        .users-table th, .users-table td {
+            padding: 14px;
+            border: 1px solid #555;
+            text-align: left;
+        }
+
+        .users-table th {
+            background: #383838;
+            color: #d6ad60;
+        }
+
+        .users-table tr:hover {
+            background: #383838;
+        }
+
+        .users-table button {
+            padding: 8px 12px;
+            margin-right: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            background: #d6ad60;
+            color: #252525;
+        }
+
+            .users-table button:hover {
+                background: #f2d18c;
+            }
+</style>
+
+@code {
+    HttpClient Http = new HttpClient();
+
+    string getuserCharacterssApi = "https://localhost:7105/api/CharactersDB/GetCharactersUser";
+    string SelectCharacterApi = "https://localhost:7105/api/PartyUserCharacterDB/InsertPartyUserCharacter";
+    string UpdateCharacterApi = "https://localhost:7105/api/PartyUserCharacterDB/UpdatePartyUserCharacter";
+
+    List<Characters> userCharacters = null;
+
+    int partyID = -1;
+    int UserID = -1;
+    int AdminPartyID = -1;
+    int characterID = -1;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        var data = await MySession.GetAsync<string[]>("data");
+        var partyData = await MySession.GetAsync<string[]>("partyData");
+        if (partyData.Success && partyData.Value != null)
+        {
+            partyID = int.Parse(partyData.Value[0]);
+            AdminPartyID = int.Parse(partyData.Value[1]);
+            characterID = int.Parse(partyData.Value[2]);
+        }
+
+
+        if (data.Success && data.Value != null)
+        {
+            UserID = int.Parse(data.Value[0]);
+
+            try
+            {
+                var response = await Http.PostAsJsonAsync(getuserCharacterssApi, UserID);
+                if (response.IsSuccessStatusCode)
+                {
+                    userCharacters = await response.Content.ReadFromJsonAsync<List<Characters>>();
+                }
+                else
+                {
+                    userCharacters = new List<Characters>();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                userCharacters = new List<Characters>();
+            }
+
+            StateHasChanged();
+        }
+        else
+        {
+
+            navigationManager.NavigateTo("/login");
+        }
+    }
+
+
+    private async Task updateCharacter(Characters c)
+    {
+        PartyUserCharacter puc = new PartyUserCharacter(partyID , UserID , c.CharacterID);
+        var response = await Http.PostAsJsonAsync(UpdateCharacterApi, puc);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string[] partyData = { partyID.ToString(), AdminPartyID.ToString() , c.CharacterID.ToString()};
+            await MySession.SetAsync("partyData", partyData);
+
+        }
+    }
+
+    private async Task InsertCharacter(Characters c)
+    {
+        PartyUserCharacter puc = new PartyUserCharacter(partyID, UserID, c.CharacterID);
+
+        var response = await Http.PostAsJsonAsync(SelectCharacterApi, puc);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string[] partyData = { partyID.ToString(), AdminPartyID.ToString(), c.CharacterID.ToString() };
+            await MySession.SetAsync("partyData", partyData);
+
+        }
+    }
+
+    private async Task ChooseCharacter(Characters ch)
+    {
+        if (characterID == -1)
+            await InsertCharacter(ch);
+        else
+            await updateCharacter(ch);
+
+        navigationManager.NavigateTo("/partyDataPage");
+    }
+}

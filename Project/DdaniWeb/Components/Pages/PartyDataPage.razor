@@ -1,5 +1,395 @@
-﻿<h3>PartyDataPage</h3>
+﻿@page "/partyDataPage"
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using Microsoft.AspNetCore.Components.Routing
+@using System.Net.Http.Json
+@using Models
+@inject NavigationManager navigationManager
+@inject ProtectedSessionStorage MySession
+
+<button @onclick="navToHome">back</button>
+
+<div class="party-container">
+    <div class="party-content">
+        <h2>Party Members</h2>
+
+        @if (usersParty == null)
+        {
+            <p>Loading users...</p>
+        }
+        else
+        {
+            @foreach (var user in usersParty)
+            {
+                <div class="user-card">
+
+                    <div class="user-info">
+                        <div class="user-avatar">
+                            @user.UserName.Substring(0, 1).ToUpper()
+                        </div>
+
+                        <span>@user.UserName</span>
+
+                        @if (user.UserID == partyAdminID)
+                        {
+                            <span class="admin-label">ADMIN</span>
+                        }
+                    </div>
+
+                    @* Display this user's characters *@
+                    <div class="character-container">
+                        @{
+                            Characters character = null;
+                            if (dic.TryGetValue(user.UserID, out character))
+                            {
+                                <div class="character-card">
+
+                                    <h4>@character.CharacterName</h4>
+
+                                    <div class="character-info">
+                                        <span>Class:</span>
+                                        <strong>@character.Class</strong>
+                                    </div>
+
+                                    <div class="character-info">
+                                        <span>Level:</span>
+                                        <strong>@character.Lvl</strong>
+                                    </div>
+
+                                    <div class="character-info">
+                                        <span>Multiplier:</span>
+                                        <strong>@character.Multiplier</strong>
+                                    </div>
+
+                                    <div class="character-info">
+                                        <span>Money:</span>
+                                        <strong>@character.Money</strong>
+                                    </div>
+
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="no-character">
+                                    User hasn't chosen a character yet.
+                                </p>
+                            }
+                        }
+
+                    </div>
+
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<button @onclick="LeaveParty">Leave Party</button>
+<button @onclick="navToSel">Select Character</button>
+
+<style>
+    .party-container {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        padding: 30px;
+    }
+
+    .party-content {
+        width: 650px;
+        max-width: 100%;
+        background: #252525;
+        padding: 20px;
+        border-radius: 12px;
+        color: white;
+    }
+
+        .party-content h2 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+    /* User and character are displayed next to each other */
+    .user-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 20px;
+        background: #383838;
+        padding: 15px;
+        margin-bottom: 12px;
+        border-radius: 8px;
+        border: 1px solid #555;
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 150px;
+        flex-wrap: wrap;
+    }
+
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #d6ad60;
+        color: #252525;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .admin-label {
+        color: #d6ad60;
+        font-size: 11px;
+        font-weight: bold;
+        letter-spacing: 1px;
+    }
+
+    /* Character is placed beside its owner */
+    .character-container {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .character-card {
+        background: #303030;
+        border: 1px solid #d6ad60;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 8px;
+        color: white;
+    }
+
+        .character-card h4 {
+            color: #d6ad60;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+    .character-info {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+        font-size: 13px;
+    }
+
+        .character-info span {
+            color: #aaaaaa;
+        }
+
+    .no-character {
+        background: #303030;
+        padding: 12px;
+        border-radius: 8px;
+        color: #aaaaaa;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    /* On narrow screens, place the character below the user */
+    @@media (max-width: 550px) {
+        .user-card
+
+    {
+        flex-direction: column;
+    }
+
+    .character-container {
+        width: 100%;
+    }
+
+    }
+</style>
 
 @code {
+    List<Users> usersParty;
 
+
+    Dictionary<int, Characters> dic = new Dictionary<int, Characters>();
+
+    Users adminUsers;
+    Users NotAdminUsers;
+
+    HttpClient Http = new HttpClient();
+
+    int partyID = -1, partyAdminID = -1;
+    int userID = -1;
+
+    string api = "https://localhost:7105/api/PartyUserUserDB/GetUsersParty";
+    string leavePartyapi = "https://localhost:7105/api/PartyUserUserDB/DeletePartyUser";
+    string updateParty = "https://localhost:7105/api/PartyDB/UpdateParty";
+    string GetPartyApi = "https://localhost:7105/api/PartyDB/GetPartybyID";
+    string getPartyCharacters = "https://localhost:7105/api/PartyUserCharacterDB/GetPartyCharacters";
+    string GetCharacterApi = "https://localhost:7105/api/CharactersDB/GetCharacterID";
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        var data = await MySession.GetAsync<string[]>("data");
+
+        if (!data.Success || data.Value == null)
+        {
+            navigationManager.NavigateTo("/login");
+            return;
+        }
+
+        userID = int.Parse(data.Value[0]);
+
+        try
+        {
+            var partyData = await MySession.GetAsync<string[]>("partyData");
+
+            if (partyData.Success && partyData.Value != null)
+            {
+                partyID = int.Parse(partyData.Value[0]);
+                partyAdminID = int.Parse(partyData.Value[1]);
+
+                // Get party users
+                var response = await Http.PostAsJsonAsync(api, partyID);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    usersParty = await response.Content.ReadFromJsonAsync<List<Users>>();
+
+                    foreach (Users users in usersParty)
+                    {
+                        if (users.UserID == partyAdminID)
+                        {
+                            adminUsers = users;
+                        }
+                        else
+                        {
+                            NotAdminUsers = users;
+                        }
+                    }
+                }
+
+                // Get character-user connections
+                var response2 = await Http.PostAsJsonAsync(getPartyCharacters, partyID);
+
+                if (response2.IsSuccessStatusCode)
+                {
+                    List<PartyUserCharacter> usersCharacter =
+                        await response2.Content.ReadFromJsonAsync<List<PartyUserCharacter>>();
+
+                    foreach (PartyUserCharacter puc in usersCharacter)
+                    {
+                        Console.WriteLine(puc.CharacterID);
+                        var characterResponse = await Http.PostAsJsonAsync(GetCharacterApi, puc.CharacterID);
+                        Console.WriteLine(characterResponse);
+
+                        if (characterResponse.IsSuccessStatusCode)
+                        {
+                            Characters characters = await characterResponse.Content.ReadFromJsonAsync<Characters>();
+                            Console.WriteLine(characters.CharacterID +" " +  characters.CharacterName);
+
+                            // Connect the character to its owner
+                            if (characters != null)
+                            {
+                                dic[puc.UserID] = characters;
+                            }
+                        }
+                    }
+                }
+            }
+            else
+            {
+                navigationManager.NavigateTo("/createParty");
+                usersParty = new List<Users>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+            usersParty = new List<Users>();
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task UpdateParty(Party p)
+    {
+        var response = await Http.PostAsJsonAsync(updateParty, p);
+    }
+
+    private async Task<Party> GetParty(int id)
+    {
+        var response = await Http.PostAsJsonAsync(GetPartyApi, id);
+
+        if (response.IsSuccessStatusCode)
+        {
+            return await response.Content.ReadFromJsonAsync<Party>();
+        }
+
+        return null;
+    }
+
+    private async Task LeavePartyAdmin()
+    {
+        Party party = await GetParty(partyID);
+
+        Party NewParty = new Party(
+            partyID,
+            NotAdminUsers.UserID,
+            party.PartyName,
+            party.CurrentMembers--,
+            party.MaxMembers
+        );
+
+        await UpdateParty(NewParty);
+
+        var response = await Http.PostAsJsonAsync(leavePartyapi, userID);
+
+        if (response.IsSuccessStatusCode)
+        {
+            await MySession.DeleteAsync("partyData");
+            navigationManager.NavigateTo("/parties");
+        }
+    }
+
+    private async Task LeaveParty()
+    {
+        if (userID == partyAdminID)
+        {
+            await LeavePartyAdmin();
+            return;
+        }
+
+        Party party = await GetParty(partyID);
+
+        Party NewParty = new Party(
+            partyID,
+            partyAdminID,
+            party.PartyName,
+            party.CurrentMembers - 1,
+            party.MaxMembers
+        );
+
+        await UpdateParty(NewParty);
+
+        var response = await Http.PostAsJsonAsync(leavePartyapi, userID);
+
+        if (response.IsSuccessStatusCode)
+        {
+            await MySession.DeleteAsync("partyData");
+            navigationManager.NavigateTo("/parties");
+        }
+    }
+
+    private async Task navToSel()
+    {
+        navigationManager.NavigateTo("/selectcharacter");
+    }
+
+    private async Task navToHome()
+    {
+        navigationManager.NavigateTo("/");
+    }
 }
